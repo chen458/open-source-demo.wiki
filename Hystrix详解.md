@@ -14,7 +14,7 @@ AbstractCommand：主要实现功能类
 * 如果支持缓存，hystrix将真实的主题对象转换成支持缓存的主题对象。记录需要发送主题的观察者的数量，没发送一个消息，该数值减一，直到改数值变为0，才会真实unsubscribe()原始的主题对象。
 
 # 3、工作流程
-## 1）创建一个实例继承 HystrixCommand 或 HystrixObservableCommand（不做分析）。图中第1步。
+## 1）创建一个实例继承 HystrixCommand。图中第1步。
 ```
 //HystrixCommand 实例化。T 为返回数据类型
 class HelloWorldCommand extends HystrixCommand<T>{
