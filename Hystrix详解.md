@@ -41,7 +41,7 @@ observe(); // 返回对应的 Observable 对象，oberve() 内部通过 toObserv
 toObservable();// 返回对应的 Observable 对象，需要执行 subscrible() 方法，对应的指令才会执行。
 ```
 ## 3）toObservable() 方法分析
-    toObservable() 方法在 AbstractCommand 中。下面代码只截取主要逻辑代码块
+toObservable() 方法在 AbstractCommand 中。下面代码只截取主要逻辑代码块
 ```
 //通过订阅回调异步执行 command
 public Observable<R> toObservable(){
