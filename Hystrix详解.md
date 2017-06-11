@@ -205,7 +205,7 @@ final protected Observable<R> getExecutionObservable(){
 }
 ```
 # 4、RequestCache 实现（待更新）
-    支持缓存，hystrix将真实的主题对象转换成支持缓存的主题对象。记录需要发送主题的观察者的数量，没发送一个消息，该数值减一，直到改数值变为0，才会真实unsubscribe()原始的主题对象。
+支持缓存，hystrix将真实的主题对象转换成支持缓存的主题对象。记录需要发送主题的观察者的数量，没发送一个消息，该数值减一，直到改数值变为0，才会真实unsubscribe()原始的主题对象。
 
 
 # 5、合并请求（待更新）
