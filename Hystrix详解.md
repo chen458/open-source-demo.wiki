@@ -31,26 +31,30 @@ class HelloWorldCommand extends HystrixCommand<T>{
 ```
 ## 2）调用。图中第2步
 ```
-T syn_result = new HelloWorldCommand().execute();//阻塞调用，内部通过 queue.get() 实现
-Future<T> asyn_result = new HelloWorldCommand().queue();//异步调用，返回 Future 对象。内部通过 toObservable().toBlocking().toFuture() 实现
+//阻塞调用，内部通过 queue.get() 实现
+T syn_result = new HelloWorldCommand().execute();
+//异步调用，返回 Future 对象。内部通过 toObservable().toBlocking().toFuture() 实现
+Future<T> asyn_result = new HelloWorldCommand().queue();
 
 // HystrixObservableCommand 支持两种调用方法
 observe(); // 返回对应的 Observable 对象，oberve() 内部通过 toObservable().subscribe(subject) 实现，调用时就开始执行对应的命令
 toObservable();// 返回对应的 Observable 对象，需要执行 subscrible() 方法，对应的指令才会执行。
 ```
-3）toObservable() 方法分析
+## 3）toObservable() 方法分析
     toObservable() 方法在 AbstractCommand 中。下面代码只截取主要逻辑代码块
 ```
 //通过订阅回调异步执行 command
 public Observable<R> toObservable(){
-    final AbstractCommand<R> _cmd = this;// this 是 Command 的实例引用
+    // this 是 Command 的实例引用
+    final AbstractCommand<R> _cmd = this;
     
     final Func0<Observable<R>> applyHystrixSemantics = new Func0<Observable<R>>() {
         @Override
         public Observable<R> call() {
+            //状态为未订阅执行
             if (commandState.get().equals(CommandState.UNSUBSCRIBED)) {
-                //状态为未订阅执行
-                return Observable.never();//never() 创建一个不发射数据也不终止的 Observable。重要
+                //never() 创建一个不发射数据也不终止的 Observable。重要
+                return Observable.never();
             }
             return applyHystrixSemantics(_cmd);
         };
@@ -73,9 +77,15 @@ public Observable<R> toObservable(){
                     return 缓存;
                 }
             }
-            //map()
-            Observable<R> hystrixObservable = Observable.defer(applyHystrixSemantics).map(wrapWithAllOnNextHooks);    
-        
+            //map操作符对原始Observable发射的每一项数据应用一个你选择的函数，然后返回一个发射这些结果的Observable。
+            Observable<R> hystrixObservable = Observable.defer(applyHystrixSemantics).map(wrapWithAllOnNextHooks);
+            return hystrixObservable
+                    //doOnTerminate() 订阅即将被终止前执行，无论正常终止还是异常终止
+                    .doOnTerminate(terminateCommandCleanup)
+                    //doOnUnsubscribe() 取消订阅时监听
+                    .doOnUnsubscribe(unsubscribeCommandCleanup)
+                    //正常终止时监听
+                    .doOnCompleted(fireOnCompletedHook); 
             }
         });
     };
