@@ -1,5 +1,5 @@
 # 1、继承体系
-![HystrixCommand 继承体系](https://github.com/chen458/open-source-demo/blob/master/hystrix-demo/src/main/resources/static/image/HystrixCommand.jpg)![HystrixObservableCommand 继承体系](https://github.com/chen458/open-source-demo/blob/master/hystrix-demo/src/main/resources/static/image/HystrixObservableCommand.jpg)
+![继承图](https://github.com/chen458/open-source-demo/blob/master/hystrix-demo/src/main/resources/static/image/%E7%BB%A7%E6%89%BF%E5%9B%BE.png)
 HystrixCommand 定义不同构造器和配置类 HystrixCommand.Setter。包含
 * HystrixCommandGroupKey：指定命令组名(CommandGroup)。用于对依赖操作分组,便于统计,汇总等.
 * HystrixCommandKey：每个CommandKey代表一个依赖抽象,相同的依赖要使用相同的CommandKey名称。
@@ -7,7 +7,6 @@ HystrixCommand 定义不同构造器和配置类 HystrixCommand.Setter。包含
 * HystrixCommandProperties.Setter：公共配置
 * HystrixThreadPoolProperties.Setter：线程池配置
 AbstractCommand：主要实现功能类
-
 # 2、数据流
 ![Hystrix数据流图](https://github.com/chen458/open-source-demo/blob/master/hystrix-demo/src/main/resources/static/image/Hystrix%E6%95%B0%E6%8D%AE%E6%B5%81.jpg)
 注：
@@ -16,7 +15,7 @@ AbstractCommand：主要实现功能类
 
 # 3、工作流程
 ## 1）创建一个实例继承 HystrixCommand 或 HystrixObservableCommand（不做分析）。图中第1步。
-`
+```
 //HystrixCommand 实例化。T 为返回数据类型
 class HelloWorldCommand extends HystrixCommand<T>{
     public HelloworldCommand(){
@@ -29,8 +28,7 @@ class HelloWorldCommand extends HystrixCommand<T>{
     //异常、超时、线程拒绝、熔断 后执行方法
     protected Result getFallback(){...}
 } 
-`
-
+```
 2）调用。图中第2步
 T syn_result = new HelloWorldCommand().execute();//阻塞调用，内部通过 queue.get() 实现
 Future<T> asyn_result = new HelloWorldCommand().queue();//异步调用，返回 Future 对象。内部通过 toObservable().toBlocking().toFuture() 实现
