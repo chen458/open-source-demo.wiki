@@ -29,16 +29,18 @@ class HelloWorldCommand extends HystrixCommand<T>{
     protected Result getFallback(){...}
 } 
 ```
-2）调用。图中第2步
+## 2）调用。图中第2步
+```
 T syn_result = new HelloWorldCommand().execute();//阻塞调用，内部通过 queue.get() 实现
 Future<T> asyn_result = new HelloWorldCommand().queue();//异步调用，返回 Future 对象。内部通过 toObservable().toBlocking().toFuture() 实现
 
 // HystrixObservableCommand 支持两种调用方法
 observe(); // 返回对应的 Observable 对象，oberve() 内部通过 toObservable().subscribe(subject) 实现，调用时就开始执行对应的命令
 toObservable();// 返回对应的 Observable 对象，需要执行 subscrible() 方法，对应的指令才会执行。
-
+```
 3）toObservable() 方法分析
     toObservable() 方法在 AbstractCommand 中。下面代码只截取主要逻辑代码块
+```
 //通过订阅回调异步执行 command
 public Observable<R> toObservable(){
     final AbstractCommand<R> _cmd = this;// this 是 Command 的实例引用
@@ -78,7 +80,8 @@ public Observable<R> toObservable(){
         });
     };
 }
-
+```
+```
 //方法 applyHystrixSemantics() 主要逻辑
 private Observable<R> applyHystrixSemantics(final AbstractCommand<R> _cmd){
     // 熔断器判断，允许则创建 Observable 逻辑，不允许则直接拒绝，进行错误处理
@@ -93,7 +96,8 @@ private Observable<R> applyHystrixSemantics(final AbstractCommand<R> _cmd){
         return handleShortCircuitViaFallback();
     }
 }
-
+```
+```
 // 方法 executeCommandAndObserve() 主要逻辑。command run() 的装饰方法
 private Observable<R> executeCommandAndObserve(final AbstractCommand<R> _cmd){
     Observable<R> execution;
@@ -111,9 +115,11 @@ private Observable<R> executeCommandAndObserve(final AbstractCommand<R> _cmd){
             .onErrorResumeNext(handleFallback) // 遇到错误执行 handleFallback
             .doOnEach(setRequestContext);  //发生完一个 Observable 执行。没发射一次执行一次。
 }
+```
 请求隔离方式：
 * 信号量隔离：默认每个key，最大同时处理10个请求，会直接在当前线程中生成主题对象立即执行。创建额外的线程，即不会有创建线程的开销，比较适合短时长的任务，比如在本地的请求。当达到最大请求数后，不能接受任何请求，直接进入错误处理流程。
 * 线程隔离：默认每个key最大10个线程,使用线程池执行任务。线程隔离适合耗时任务。达到最大请求数后，请求直接进入请求队列，超时后才进入错误处理流程。
+```
 //指定隔离方式执行 command run() 方法
 private Observable<R> executeCommandWithSpecifiedIsolation(final AbstractCommand<R> _cmd){
     if (properties.executionIsolationStrategy().get() == ExecutionIsolationStrategy.THREAD){
@@ -144,7 +150,8 @@ private Observable<R> executeCommandWithSpecifiedIsolation(final AbstractCommand
         });
     }
 }
-
+```
+```
 // 线程池隔离，线程获取方法
 static class HystrixThreadPoolDefault implements HystrixThreadPool{
     public Scheduler getScheduler(Func0<Boolean> shouldInterruptThread){
@@ -152,6 +159,7 @@ static class HystrixThreadPoolDefault implements HystrixThreadPool{
         return new HystrixContextScheduler(HystrixPlugins.getInstance().getConcurrencyStrategy(), this, shouldInterruptThread);
     }
 }
+```
 注：在不指定线程的情况下， RxJava 遵循的是线程不变的原则，即：在哪个线程调用 subscribe()，就在哪个线程生产事件；在哪个线程生产事件，就在哪个线程消费事件。指定方法是：
 * subscribeOn(): 指定 subscribe() 所发生的线程，即 Observable.OnSubscribe 被激活时所处的线程。或者叫做事件产生的线程。
 * observeOn(): 指定 Subscriber 所运行在的线程。或者叫做事件消费的线程。
@@ -160,6 +168,7 @@ RxJava 内置Scheduler（调度器）:
 * Schedulers.newThread(): 总是启用新线程，并在新线程执行操作。
 * Schedulers.io(): I/O 操作（读写文件、读写数据库、网络信息交互等）所使用的 Scheduler。行为模式和 newThread() 差不多，区别在于 io() 的内部实现是是用一个无数量上限的线程池，可以重用空闲的线程，因此多数情况下 io() 比 newThread() 更有效率。不要把计算工作放在 io() 中，可以避免创建不必要的线程。
 * Schedulers.computation(): 计算所使用的 Scheduler。这个计算指的是 CPU 密集型计算，即不会被 I/O 等操作限制性能的操作，例如图形的计算。这个 Scheduler 使用的固定的线程池，大小为 CPU 核数。不要把 I/O 操作放在 computation() 中，否则 I/O 操作的等待时间会浪费 CPU。
+```
 //获取用户Command 实例run方法执行 Observable
 private Observable<R> getUserExecutionObservable(final AbstractCommand<R> _cmd) {
     Observable<R> userObservable = getExecutionObservable(); //执行用户 command run 方法
@@ -167,7 +176,8 @@ private Observable<R> getUserExecutionObservable(final AbstractCommand<R> _cmd) 
         .lift(new ExecutionHookApplication(_cmd)) // ?
         .lift(new DeprecatedOnRunHookApplication(_cmd)); // ？
 }
-
+```
+```
 // 获取执行 Observable
 final protected Observable<R> getExecutionObservable(){
     return Observable.defer(new Func0<Observable<R>>(){
@@ -183,13 +193,14 @@ final protected Observable<R> getExecutionObservable(){
         executionThread.set(Thread.currentThread());
     })
 }
-
-4、RequestCache 实现
+```
+# 4、RequestCache 实现（待更新）
     支持缓存，hystrix将真实的主题对象转换成支持缓存的主题对象。记录需要发送主题的观察者的数量，没发送一个消息，该数值减一，直到改数值变为0，才会真实unsubscribe()原始的主题对象。
-待更新
 
-5、合并请求
+
+# 5、合并请求（待更新）
     命令调用合并允许多个请求合并到一个线程/信号下批量执行。
+```
 public class CollapserCommand extends HystrixCollapser<List<String>, String, Integer> {
     private final Integer key;
 
@@ -238,11 +249,11 @@ public class CollapserCommand extends HystrixCollapser<List<String>, String, Int
         }
     }
 }
+```
+# 6、Circuit Breaker（待更新）
+![Circuit Breaker](https://github.com/chen458/open-source-demo/blob/master/hystrix-demo/src/main/resources/static/image/CircuitBreaker.jpg)
 
-6、Circuit Breaker
-
-
-7、Reference
+# 7、Reference
 https://github.com/ReactiveX/RxJava
 https://rxjava.yuxingxin.com/
 http://gank.io/post/560e15be2dca930e00da1083
