@@ -1,3 +1,4 @@
+
 # 1、继承体系
 ![继承图](https://github.com/chen458/open-source-demo/blob/master/hystrix-demo/src/main/resources/static/image/%E7%BB%A7%E6%89%BF%E5%9B%BE.png)
 HystrixCommand 定义不同构造器和配置类 HystrixCommand.Setter。包含
