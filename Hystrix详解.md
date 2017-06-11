@@ -146,7 +146,6 @@ private Observable<R> executeCommandWithSpecifiedIsolation(final AbstractCommand
             }
         })
         // subscribeOn() 指定 subscribe() 发生线程，即 Observable.OnSubscribe 被激活所处的线程，叫时间产生的线程
-        // 
         .subscribeOn(threadPool.getScheduler(new Func0<Boolean>() {
             public Boolean call() {
                 return properties.executionIsolationThreadInterruptOnTimeout().get() && _cmd.isCommandTimedOut.get() == TimedOutStatus.TIMED_OUT;
