@@ -29,7 +29,7 @@ class HelloWorldCommand extends HystrixCommand<T>{
     protected Result getFallback(){...}
 } 
 ```
-## 2）调用。图中第2步
+## 2）方法调用。图中第2步
 ```
 //阻塞调用，内部通过 queue.get() 实现
 T syn_result = new HelloWorldCommand().execute();
